@@ -109,36 +109,41 @@ ${ps.map(p=>{const nm=nextM(p);return`<tr style="cursor:pointer" onclick="sel='$
 <div class="gl tile"><h3>Needs attention</h3>${att.length?att.slice(0,7).map(a=>`<div class="li">${a}</div>`).join(''):empty('Nothing flagged. Portfolio is healthy.')}</div>
 <div class="gl tile"><h3>Projects by phase</h3>${pc.map(([ph,x])=>`<div class="row li"><span>${esc(ph)}</span><b>${x}</b></div>`).join('')}</div></div>`}
 function copySum(){const t='Portfolio summary '+T+'\n'+S.projects.map(p=>`- ${p.name} [${RN[p.rag]}] ${p.phase}, ${prog(p)}% done: ${p.summary}`).join('\n');try{navigator.clipboard.writeText(t).then(()=>toast('Summary copied'),()=>toast('Copy blocked by browser'))}catch(e){toast('Copy blocked by browser')}}
-async function exportPDF(){let dl=DL;if(!dl){try{dl=await claude.use('downloads')}catch(e){}}
-if(!dl)return toast('PDF download only works when this page is opened inside Claude');
+async function exportPDF(){let dl=DL;if(!dl&&window.claude&&claude.use){try{dl=await claude.use('downloads')}catch(e){}}
 if(!window.jspdf)return toast('PDF library did not load. Check your connection and retry.');
 try{const d=new window.jspdf.jsPDF({orientation:'l',unit:'pt',format:'a4'}),PW=842,PH=595,M=32,CW=PW-2*M;
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),fl=h=>d.setFillColor(...hx(h)),tc=h=>d.setTextColor(...hx(h)),
 tx=(s,X,Y,sz,c,b,o)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);tc(c);d.text(String(s),X,Y,o)},
 bx=(X,Y,w,h,c,r)=>{fl(c);r?d.roundedRect(X,Y,w,h,r,r,'F'):d.rect(X,Y,w,h,'F')};
+const wr=(t,w,sz,b)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);return d.splitTextToSize(String(t==null?'':t),w)};
 let y=M;const pg=()=>{bx(0,0,PW,PH,'#e8eef7');bx(0,0,PW,5,'#2f5d9e')},nd=h=>{if(y+h>PH-40){d.addPage();pg();y=M}};
 const ps=S.projects,n=ps.length,c=r=>ps.filter(p=>p.rag==r).length,M2=allM(),CL={G:'#2f8f72',A:'#d4962a',R:'#c9505f'},health=n?Math.round((c('G')*100+c('A')*55+c('R')*10)/n):0;
 pg();d.addImage(LOGO,'PNG',M,y-4,150,30);tx('Executive Summary',PW-M,y+8,18,'#13294b',1,{align:'right'});tx('Portfolio snapshot as of '+fd(T),PW-M,y+23,9.5,'#5f7596',0,{align:'right'});y+=52;
 const W={
-kpi(){const k=[[n,'Active projects','#2f5d9e'],[health,'Health index (of 100)',health>70?'#2f8f72':health>45?'#d4962a':'#c9505f'],[c('G')+' / '+c('A')+' / '+c('R'),'Green / Amber / Red','#1e3f73'],[M2.filter(m=>!m.done&&inR(m.d,N0,N1)).length,'Milestones due next week','#3b82c4'],[S.raid.filter(r=>r.st!='Closed').length,'Open RAID items','#d4962a'],[S.acts.filter(a=>a.st=='Blocked').length,'Blocked actions','#c9505f']],w=(CW-50)/6;nd(66);k.forEach((v,i)=>{const X=M+i*(w+10);bx(X,y,w,60,'#f7faff',10);tx(v[0],X+12,y+30,20,v[2],1);tx(v[1],X+12,y+48,8.5,'#5f7596',0)});y+=76},
-status(){const cx=[14,170,226,312,400,560,600];nd(80);bx(M,y,CW,26,'#f7faff',10);tx('Project status',M+14,y+17,11.5,'#13294b',1);y+=26;
-bx(M,y,CW,22,'#f7faff');['Project','RAG','Phase','Progress','Next milestone','RAID','Commentary'].forEach((h,i)=>tx(h,M+cx[i],y+14,8.5,'#5f7596',1));y+=22;
-ps.forEach(p=>{nd(38);bx(M,y,CW,38,'#f7faff');bx(M,y,CW,.6,'#d5e2f3');const nm=nextM(p);tx(p.name,M+cx[0],y+16,9.5,'#13294b',1);tx(p.owner||'',M+cx[0],y+28,8,'#5f7596',0);
-bx(M+cx[1],y+9,44,15,CL[p.rag],7.5);tx(RN[p.rag],M+cx[1]+22,y+19.5,8,'#ffffff',1,{align:'center'});tx(p.phase,M+cx[2],y+20,8.5,'#1e3f73',1);
+kpi(){const k=[[n,'Active projects','#2f5d9e'],[health,'Health index (of 100)',health>70?'#2f8f72':health>45?'#d4962a':'#c9505f'],[c('G')+' / '+c('A')+' / '+c('R'),'Green / Amber / Red','#1e3f73'],[M2.filter(m=>!m.done&&inR(m.d,N0,N1)).length,'Milestones due next week','#3b82c4'],[S.raid.filter(r=>r.st!='Closed').length,'Open RAID items','#d4962a'],[S.acts.filter(a=>a.st=='Blocked').length,'Blocked actions','#c9505f']],w=(CW-50)/6;nd(72);
+k.forEach((v,i)=>{const X=M+i*(w+10),vs=String(v[0]),L=wr(v[1],w-20,8.5,0).slice(0,2);bx(X,y,w,66,'#f7faff',10);tx(vs,X+12,y+28,vs.length>7?15:20,v[2],1);L.forEach((l,j)=>tx(l,X+12,y+44+j*10,8.5,'#5f7596',0))});y+=82},
+status(){const cx=[14,190,246,334,420,586,626],hh=['Project','RAG','Phase','Progress','Next milestone','RAID','Commentary'];nd(90);bx(M,y,CW,26,'#f7faff',10);tx('Project status',M+14,y+17,11.5,'#13294b',1);y+=26;bx(M,y,CW,22,'#f7faff');hh.forEach((h,i)=>tx(h,M+cx[i],y+14,8.5,'#5f7596',1));y+=22;
+ps.forEach(p=>{const nm=nextM(p),A=wr(p.name,166,9.5,1),B=wr(p.owner||'',166,8,0),C=wr(p.phase,80,8.5,1),D=nm?wr(nm.n,156,8.5,0):['-'],E=wr(p.summary||'',140,7.5,0),h=Math.max(40,A.length*11+B.length*10+14,C.length*11+14,D.length*11+24,E.length*9.5+14);
+nd(h);bx(M,y,CW,h,'#f7faff');bx(M,y,CW,.6,'#d5e2f3');
+A.forEach((l,i)=>tx(l,M+cx[0],y+16+i*11,9.5,'#13294b',1));B.forEach((l,i)=>tx(l,M+cx[0],y+16+A.length*11+i*10,8,'#5f7596',0));
+bx(M+cx[1],y+9,44,15,CL[p.rag],7.5);tx(RN[p.rag],M+cx[1]+22,y+19.5,8,'#ffffff',1,{align:'center'});C.forEach((l,i)=>tx(l,M+cx[2],y+20+i*11,8.5,'#1e3f73',1));
 bx(M+cx[3],y+13,70,6,'#d5e2f3',3);if(prog(p))bx(M+cx[3],y+13,70*prog(p)/100,6,'#2f5d9e',3);tx(prog(p)+'%',M+cx[3],y+31,8,'#5f7596',0);
-if(nm){tx(d.splitTextToSize(nm.n,150)[0],M+cx[4],y+16,8.5,'#13294b',0);tx(fd(nm.d),M+cx[4],y+28,8,'#5f7596',0)}else tx('-',M+cx[4],y+20,8.5,'#5f7596',0);
-tx(S.raid.filter(r=>r.p==p.id&&r.st!='Closed').length,M+cx[5],y+20,9,'#13294b',1);d.splitTextToSize(p.summary||'',CW-cx[6]-12).slice(0,3).forEach((l,i)=>tx(l,M+cx[6],y+13+i*10,7.5,'#5f7596',0));y+=38});y+=14},
+D.forEach((l,i)=>tx(l,M+cx[4],y+16+i*11,8.5,nm?'#13294b':'#5f7596',0));if(nm)tx(fd(nm.d),M+cx[4],y+16+D.length*11,8,'#5f7596',0);
+tx(S.raid.filter(r=>r.p==p.id&&r.st!='Closed').length,M+cx[5],y+20,9,'#13294b',1);E.forEach((l,i)=>tx(l,M+cx[6],y+14+i*9.5,7.5,'#5f7596',0));y+=h});y+=14},
 proj(){nd(170);bx(M,y,CW,160,'#f7faff',10);tx('Weekly projection: milestones',M+14,y+20,11.5,'#13294b',1);
 const wk=[...Array(8)].map((_,i)=>{const a=add(7*i,P(W0)),b=add(6,P(a));return{p:M2.filter(m=>!m.done&&inR(m.d,a,b)).length,o:M2.filter(m=>m.done&&inR(m.doneOn||m.d,a,b)).length}}),mx=Math.max(1,...wk.map(w=>w.p+w.o)),cw=(CW-28)/8;
 wk.forEach((w,i)=>{const X=M+14+i*cw+cw/2-14,hp=w.p/mx*80,ho=w.o/mx*80,base=y+132;bx(X,base-hp-ho,28,ho,'#2f8f72');bx(X,base-hp,28,hp,'#5b86c4');tx(w.p+w.o,X+14,base-hp-ho-4,9,'#13294b',1,{align:'center'});tx(i?'+'+i+'w':'This wk',X+14,base+12,8,'#5f7596',0,{align:'center'})});
 bx(M+CW-130,y+10,8,8,'#5b86c4');tx('Planned',M+CW-118,y+17,8,'#5f7596',0);bx(M+CW-70,y+10,8,8,'#2f8f72');tx('Achieved',M+CW-58,y+17,8,'#5f7596',0);y+=174},
 attn(){const o=[];ps.filter(p=>p.rag=='R').forEach(p=>o.push(p.name+' is Red: '+p.summary));M2.filter(m=>!m.done&&m.d<T).forEach(m=>o.push('Overdue milestone '+m.n+' ('+m.pname+', due '+fd(m.d)+')'));S.acts.filter(a=>a.st=='Blocked').forEach(a=>o.push('Blocked action '+a.t+' ('+pn(a.p)+')'));S.raid.filter(r=>r.sev=='High'&&r.st!='Closed').forEach(r=>o.push('High '+r.type.toLowerCase()+': '+r.t+' ('+pn(r.p)+')'));
 const L=o.slice(0,7).flatMap(s=>d.splitTextToSize('- '+s,CW-28));nd(44+Math.max(1,L.length)*11);const h=36+Math.max(1,L.length)*11;bx(M,y,CW,h,'#f7faff',10);tx('Needs attention',M+14,y+20,11.5,'#13294b',1);(L.length?L:['Nothing flagged. Portfolio is healthy.']).forEach((s,i)=>tx(s,M+14,y+36+i*11,8.5,'#13294b',0));y+=h+14},
-phase(){const w=(CW-28-10*5)/6,rows=Math.ceil(S.phases.length/6);nd(40+rows*50);bx(M,y,CW,36+rows*50,'#f7faff',10);tx('Projects by phase',M+14,y+20,11.5,'#13294b',1);
-S.phases.forEach((ph,i)=>{const X=M+14+(i%6)*(w+10),Y=y+30+Math.floor(i/6)*50;bx(X,Y,w,40,'#e1eaf6',8);tx(ph,X+10,Y+16,8.5,'#1e3f73',1);tx(ps.filter(p=>p.phase==ph).length,X+10,Y+33,13,'#13294b',1)});y+=46+rows*50}};
+phase(){const w=(CW-28-50)/6,pt=58,rows=Math.max(1,Math.ceil(S.phases.length/6));nd(44+rows*pt);bx(M,y,CW,40+rows*pt,'#f7faff',10);tx('Projects by phase',M+14,y+20,11.5,'#13294b',1);
+S.phases.forEach((ph,i)=>{const X=M+14+(i%6)*(w+10),Y=y+30+Math.floor(i/6)*pt,L=wr(ph,w-20,8.5,1).slice(0,2);bx(X,Y,w,50,'#e1eaf6',8);L.forEach((l,j)=>tx(l,X+10,Y+14+j*10,8.5,'#1e3f73',1));tx(ps.filter(p=>p.phase==ph).length,X+10,Y+44,13,'#13294b',1)});y+=48+rows*pt}};
 (S.layout||['kpi','status','proj','attn','phase'].map(id=>({id}))).forEach(x=>W[x.id]&&W[x.id]());
 const N=d.getNumberOfPages();for(let i=1;i<=N;i++){d.setPage(i);tx('MTX Europe · Project portfolio · '+fd(T)+' · page '+i+' of '+N,PW/2,PH-16,8,'#5f7596',0,{align:'center'})}
-await dl.save({filename:'mtx-portfolio-summary-'+T+'.pdf',data:d.output('blob')});toast('PDF ready')}
+const blob=d.output('blob'),fn='mtx-portfolio-summary-'+T+'.pdf';
+if(dl)await dl.save({filename:fn,data:blob});
+else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},5000)}
+toast('PDF ready')}
 catch(e){toast(e&&e.code=='declined'?'Download cancelled':'Download failed: '+((e&&(e.message||e.code))||e))}}
 /* ---------- projects ---------- */
 function proj(){return head('Projects','Create, edit and track every project',`<button class="btn" onclick="newP()">+ New project</button>`)+
@@ -223,5 +228,5 @@ const NAV=[['dash','Dashboard'],['proj','Projects'],['gantt','Timeline'],['weekl
 function render(){const V={dash,proj,gantt,weekly,raid,act,dep}[view]();
 $('app').innerHTML=`<aside class="side gl"><img class="logo" src="${LOGO}" alt="MTX Europe">${NAV.map(([k,l])=>`<button class="nav ${view==k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</aside><main>${V}</main>`;
 $('modal').innerHTML=sel?modal():'';if(view=='dash')arrangeDash();if(view=='gantt'&&$('gs'))$('gs').scrollLeft=Math.max(0,gTX-240)}
-render();try{claude.use('downloads').then(x=>{DL=x},()=>{})}catch(e){}
+render();try{if(window.claude&&claude.use)claude.use('downloads').then(x=>{DL=x},()=>{})}catch(e){}
 </script></body></html>
